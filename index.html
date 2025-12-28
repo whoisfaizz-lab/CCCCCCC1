@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examify | Mentorship Batch Schedule</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-green: #0aff0a;
+            --neon-pink: #ff00ff;
+            --neon-purple: #bc13fe;
+            --neon-orange: #ff9900;
+            --neon-red: #ff3131;
+            --bg-dark: #050510;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .brand-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0a1a; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-blue); }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(20, 20, 35, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .glass-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+        }
+        .modal-content {
+            background: rgba(10, 15, 30, 0.95);
+            border: 1px solid var(--neon-blue);
+            box-shadow: 0 0 50px rgba(0, 243, 255, 0.2);
+        }
+
+        /* Glitch Effect & Animations */
+        .glitch { position: relative; }
+        .glitch::before, .glitch::after {
+            content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        }
+        
+        .glitch::before {
+            left: 2px;
+            text-shadow: -1px 0 var(--neon-red);
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim-2 3s infinite linear alternate-reverse;
+        }
+        .glitch::after {
+            left: -2px;
+            text-shadow: -1px 0 var(--neon-blue);
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2.5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(12px, 9999px, 81px, 0); }
+            20% { clip: rect(128px, 9999px, 8px, 0); }
+            40% { clip: rect(4px, 9999px, 122px, 0); }
+            60% { clip: rect(66px, 9999px, 26px, 0); }
+            80% { clip: rect(140px, 9999px, 7px, 0); }
+            100% { clip: rect(22px, 9999px, 126px, 0); }
+        }
+        @keyframes glitch-anim-2 {
+            0% { clip: rect(65px, 9999px, 100px, 0); }
+            20% { clip: rect(2px, 9999px, 83px, 0); }
+            40% { clip: rect(93px, 9999px, 4px, 0); }
+            60% { clip: rect(10px, 9999px, 126px, 0); }
+            80% { clip: rect(54px, 9999px, 45px, 0); }
+            100% { clip: rect(15px, 9999px, 85px, 0); }
+        }
+
+        #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.4; }
+        
+        /* Toast Notification */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+        .toast {
+            background: rgba(0, 0, 0, 0.9); border: 1px solid var(--neon-blue); color: var(--neon-blue);
+            padding: 15px 25px; margin-top: 10px; border-radius: 4px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem; box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+            animation: slideIn 0.3s ease-out forwards; display: flex; align-items: center; gap: 10px;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { to { opacity: 0; transform: translateX(100%); } }
+
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col relative">
+
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Navigation -->
+    <nav class="w-full border-b border-gray-800 bg-black/50 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-atom text-3xl text-cyan-400 animate-spin-slow"></i>
+                    <div>
+                        <span class="text-2xl font-bold tracking-wider text-white glitch" data-text="EXAMIFY">EXAMIFY</span>
+                        <p class="text-[10px] text-cyan-400 tracking-[0.2em] uppercase">Mentorship Batch v2.0</p>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <span class="px-3 py-1 rounded-full border border-green-500/30 bg-green-500/10 text-green-400 text-xs font-bold uppercase tracking-wider animate-pulse">
+                        <i class="fas fa-circle text-[8px] mr-1"></i> System Online
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8">
+        
+        <div class="text-center mb-12 mt-4">
+            <h1 class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 mb-4 drop-shadow-[0_0_10px_rgba(0,243,255,0.5)]">
+                JUNNON SESSION PROTOCOL
+            </h1>
+            <p class="text-gray-400 text-lg md:text-xl max-w-2xl mx-auto font-light">
+                Secure your future with the <span class="text-cyan-400 font-bold">Bestest</span> Mentorship Program. 
+                <br>Synchronize your schedule below.
+            </p>
+        </div>
+
+        <!-- Schedule Grid -->
+        <div id="schedule-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Cards injected via JS -->
+        </div>
+
+        <!-- Mentor CTA -->
+        <div class="mt-16 relative rounded-2xl p-[1px] bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500 overflow-hidden">
+            <div class="relative bg-black rounded-2xl p-8 md:p-12 text-center overflow-hidden group">
+                <div class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:30px_30px]"></div>
+                <h2 class="text-3xl font-bold text-white mb-4 relative z-10">READY TO UPGRADE?</h2>
+                <p class="text-gray-400 mb-8 max-w-xl mx-auto relative z-10">Join the elite Mentorship Batch. High-performance learning algorithms enabled.</p>
+                <button onclick="joinMentorship()" class="relative z-10 group bg-cyan-500/20 hover:bg-cyan-500/40 text-cyan-300 font-bold py-4 px-10 rounded border border-cyan-500/50 transition duration-300">
+                    JOIN MENTORSHIP
+                    <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-800 bg-black/80 backdrop-blur pt-8 pb-8 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-gray-500 text-sm">© 2026 EXAMIFY SYSTEMS. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Material Modal Popup -->
+    <div id="material-modal" class="modal-overlay fixed inset-0 z-[100] hidden flex items-center justify-center p-4">
+        <div class="modal-content w-full max-w-lg rounded-2xl p-6 relative transform transition-all scale-95 opacity-0" id="modal-box">
+            
+            <!-- Close Button -->
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition text-xl">
+                <i class="fas fa-times"></i>
+            </button>
+
+            <!-- Modal Header -->
+            <div class="text-center mb-6">
+                <h2 id="modal-title" class="text-2xl font-bold text-white brand-font tracking-wider">TOPIC NAME</h2>
+                <p id="modal-subtitle" class="text-cyan-400 text-sm font-mono mt-1">ACCESSING SECURE SERVER...</p>
+            </div>
+
+            <!-- Links Container -->
+            <div class="space-y-4">
+                
+                <!-- Video Link Button -->
+                <a id="modal-video-link" href="#" target="_blank" class="block group relative overflow-hidden rounded-lg bg-red-900/20 border border-red-500/30 hover:border-red-500 hover:bg-red-900/40 transition-all p-4">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-red-600 p-3 rounded-full text-white shadow-lg shadow-red-600/50">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-white group-hover:text-red-400 transition">WATCH LECTURE</h4>
+                            <p class="text-xs text-gray-400">YouTube Playlist Protocol</p>
+                        </div>
+                        <i class="fas fa-external-link-alt ml-auto text-gray-500 group-hover:text-white"></i>
+                    </div>
+                </a>
+
+                <!-- Notes Link Button -->
+                <a id="modal-notes-link" href="#" target="_blank" class="block group relative overflow-hidden rounded-lg bg-blue-900/20 border border-blue-500/30 hover:border-blue-500 hover:bg-blue-900/40 transition-all p-4">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-blue-600 p-3 rounded-full text-white shadow-lg shadow-blue-600/50">
+                            <i class="fas fa-file-pdf"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-white group-hover:text-blue-400 transition">DOWNLOAD NOTES</h4>
+                            <p class="text-xs text-gray-400">Google Drive Secure Link</p>
+                        </div>
+                        <i class="fas fa-download ml-auto text-gray-500 group-hover:text-white"></i>
+                    </div>
+                </a>
+
+                <!-- Book Tip Box -->
+                <div class="bg-yellow-500/10 border border-yellow-500/30 p-4 rounded-lg flex gap-3 items-start mt-2">
+                    <i class="fas fa-lightbulb text-yellow-400 mt-1"></i>
+                    <div>
+                        <span class="font-bold text-yellow-400 text-sm">BOOK READING PROTOCOL:</span>
+                        <p id="modal-tip" class="text-xs text-gray-300 mt-1 italic leading-relaxed">
+                            <!-- Tip goes here -->
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        // Database for Material Links
+        const materialsDB = {
+            "Chemistry": {
+                video: "https://youtube.com/playlist?list=PLrwHjzeVGaRKbCybYdAr8_4kscsER1bMk&si=m1nrz4On9Ez8GmR3",
+                notes: "https://drive.google.com/file/d/1kVe0UTlupcXUuO8OnzsQGe_xglYNqJ5f/view?usp=drivesdk",
+                tip: "Must read your book. Tip: FTB me acha likha howa ha ye chapter."
+            },
+            "Biology": {
+                video: "#",
+                notes: "#",
+                tip: "Biotechnology materials coming soon. Focus on Genetic Engineering concepts."
+            },
+            "Physics": {
+                video: "#",
+                notes: "#",
+                tip: "Fluid Dynamics content locked. Revise Bernoulli's principle."
+            },
+            "English": {
+                video: "#",
+                notes: "#",
+                tip: "Figurative Language resources pending. Review metaphors and similes."
+            },
+            "Logical Reasoning": {
+                video: "#",
+                notes: "#",
+                tip: "Critical Thinking module encrypted. Await unlock."
+            },
+            "Default": {
+                video: "#",
+                notes: "#",
+                tip: "Material content is currently encrypted. Please wait for the scheduled unlock time."
+            }
+        };
+
+        const scheduleData = [
+            {
+                id: 1, day: "Monday", subject: "Chemistry", topic: "INDUSTRIAL CHEMISTRY", deadline: "Tuesday 10:00 PM",
+                icon: "fa-flask", color: "text-cyan-400", borderColor: "border-neon-blue",
+                bgGradient: "from-cyan-900/20"
+            },
+            {
+                id: 2, day: "Wednesday", subject: "Biology", topic: "BIOTECHNOLOGY", deadline: "Thursday 10:00 PM",
+                icon: "fa-dna", color: "text-green-400", borderColor: "border-neon-green",
+                bgGradient: "from-green-900/20"
+            },
+            {
+                id: 3, day: "Friday", subject: "Physics", topic: "FLUID DYNAMICS", deadline: "Saturday 10:00 PM",
+                icon: "fa-atom", color: "text-purple-400", borderColor: "border-neon-purple",
+                bgGradient: "from-purple-900/20"
+            },
+            {
+                id: 4, day: "Sunday", subject: "English", topic: "FIGURATIVE LANGUAGE", deadline: "Sunday 10:00 PM",
+                icon: "fa-book-open-reader", color: "text-orange-400", borderColor: "border-neon-orange",
+                bgGradient: "from-orange-900/20"
+            },
+            {
+                id: 5, day: "Next Monday", subject: "Logical Reasoning", topic: "CRITICAL THINKING", deadline: "Monday 10:00 PM",
+                icon: "fa-brain", color: "text-red-500", borderColor: "border-neon-red",
+                bgGradient: "from-red-900/20"
+            },
+            {
+                id: 6, day: "Tuesday", subject: "MOCK TEST !", topic: "FULL SYLLABUS", deadline: "LIVE SESSION",
+                icon: "fa-trophy", color: "text-yellow-400", borderColor: "border-yellow-400",
+                bgGradient: "from-yellow-900/20", isSpecial: true
+            }
+        ];
+
+        // Render Cards
+        const grid = document.getElementById('schedule-grid');
+        scheduleData.forEach(item => {
+            const card = document.createElement('div');
+            const specialEffect = item.isSpecial ? 'ring-2 ring-yellow-400/50 animate-pulse-slow' : '';
+            card.className = `glass-card rounded-xl p-6 ${item.borderColor} ${specialEffect} flex flex-col justify-between h-full group`;
+            
+            card.innerHTML = `
+                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition duration-500">
+                    <i class="fas ${item.icon} text-8xl ${item.color}"></i>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs font-bold px-2 py-1 rounded bg-white/5 border border-white/10 text-gray-300 uppercase tracking-wider">${item.day}</span>
+                        <i class="fas ${item.icon} text-2xl ${item.color} drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-white mb-1 group-hover:translate-x-1 transition duration-300">${item.subject}</h3>
+                    <div class="h-0.5 w-12 bg-gray-700 mb-3 group-hover:w-20 group-hover:bg-current ${item.color} transition-all duration-300"></div>
+                    <p class="text-lg font-medium text-gray-300 mb-6 font-mono">${item.topic}</p>
+                </div>
+                <div class="mt-auto">
+                    <div class="flex items-center gap-2 mb-4 text-xs text-gray-400">
+                        <i class="far fa-clock"></i> <span>Deadline: <span class="text-gray-200 font-semibold">${item.deadline}</span></span>
+                    </div>
+                    <button onclick="openMaterialModal('${item.subject}', '${item.topic}')" class="w-full relative overflow-hidden group/btn bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg py-3 px-4 transition-all duration-300">
+                        <div class="absolute inset-0 w-0 bg-gradient-to-r ${item.bgGradient} to-transparent transition-all duration-[250ms] ease-out group-hover/btn:w-full opacity-50"></div>
+                        <div class="relative flex items-center justify-center gap-2">
+                            <span class="font-bold text-sm tracking-widest text-white group-hover:text-white transition-colors">ACCESS MATERIALS</span>
+                            <i class="fas fa-external-link-alt text-xs ${item.color}"></i>
+                        </div>
+                    </button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+
+        // --- Modal Logic ---
+        function openMaterialModal(subject, topic) {
+            const modal = document.getElementById('material-modal');
+            const modalBox = document.getElementById('modal-box');
+            const data = materialsDB[subject] || materialsDB['Default'];
+
+            // Set Content
+            document.getElementById('modal-title').innerText = subject;
+            document.getElementById('modal-subtitle').innerText = topic;
+            document.getElementById('modal-tip').innerText = data.tip;
+            
+            const vidLink = document.getElementById('modal-video-link');
+            const notesLink = document.getElementById('modal-notes-link');
+
+            vidLink.href = data.video;
+            notesLink.href = data.notes;
+
+            if(data.video === "#") {
+                vidLink.onclick = (e) => { e.preventDefault(); showToast("Link not available yet!", "info"); }
+                notesLink.onclick = (e) => { e.preventDefault(); showToast("Link not available yet!", "info"); }
+            } else {
+                vidLink.onclick = null;
+                notesLink.onclick = null;
+            }
+
+            // Show Modal
+            modal.classList.remove('hidden');
+            // Small delay for animation
+            setTimeout(() => {
+                modalBox.classList.remove('scale-95', 'opacity-0');
+                modalBox.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('material-modal');
+            const modalBox = document.getElementById('modal-box');
+            
+            modalBox.classList.remove('scale-100', 'opacity-100');
+            modalBox.classList.add('scale-95', 'opacity-0');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // --- Toast & WhatsApp ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let icon = type === 'success' ? 'fa-check-circle' : 'fa-info-circle';
+            toast.className = 'toast';
+            toast.innerHTML = `<i class="fas ${icon}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.5s ease-in forwards';
+                setTimeout(() => toast.remove(), 500);
+            }, 3000);
+        }
+
+        function joinMentorship() {
+            showToast('Initializing Secure Messaging Protocol...', 'success');
+            setTimeout(() => {
+                window.open('https://wa.me/923108447871?text=Hello%20Examify!%20I%20want%20to%20join%20the%20Junnon%20Mentorship%20Batch.', '_blank');
+            }, 1000);
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('material-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // --- Particles ---
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+        class Particle {
+            constructor() { this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height; this.vx = (Math.random() - 0.5) * 0.5; this.vy = (Math.random() - 0.5) * 0.5; this.size = Math.random() * 2; }
+            update() { this.x += this.vx; this.y += this.vy; if (this.x < 0 || this.x > canvas.width) this.vx *= -1; if (this.y < 0 || this.y > canvas.height) this.vy *= -1; }
+            draw() { ctx.fillStyle = 'rgba(0, 243, 255, 0.3)'; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); }
+        }
+        function initParticles() { particles = []; const count = Math.min(window.innerWidth / 10, 100); for(let i=0; i<count; i++) particles.push(new Particle()); }
+        function animate() { ctx.clearRect(0, 0, canvas.width, canvas.height); particles.forEach(p => { p.update(); p.draw(); }); requestAnimationFrame(animate); }
+        initParticles(); animate();
+    </script>
+</body>
+</html>
